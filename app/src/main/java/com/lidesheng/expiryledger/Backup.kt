@@ -83,6 +83,18 @@ object Backup {
 object AutoBackup {
 
     const val DIR_NAME = "赏味期"
+    private const val PREFS = "expiry_settings"
+    private const val KEY_ENABLED = "auto_backup_enabled"
+
+    /** 用户是否开启"每次保存自动备份"，默认开 */
+    fun isEnabled(context: android.content.Context): Boolean =
+        context.getSharedPreferences(PREFS, android.content.Context.MODE_PRIVATE)
+            .getBoolean(KEY_ENABLED, true)
+
+    fun setEnabled(context: android.content.Context, on: Boolean) {
+        context.getSharedPreferences(PREFS, android.content.Context.MODE_PRIVATE)
+            .edit().putBoolean(KEY_ENABLED, on).apply()
+    }
 
     fun dir(): java.io.File =
         java.io.File(android.os.Environment.getExternalStorageDirectory(), DIR_NAME)

@@ -1,4 +1,4 @@
-﻿package com.lidesheng.expiryledger
+package com.lidesheng.expiryledger
 
 import android.app.DatePickerDialog
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -1014,6 +1014,7 @@ fun SettingsScreen(
     val scope = rememberCoroutineScope()
     var status by remember { mutableStateOf("") }
     var hasAllFiles by remember { mutableStateOf(android.os.Environment.isExternalStorageManager()) }
+    var autoBackupOn by remember { mutableStateOf(AutoBackup.isEnabled(context)) }
 
     val all = remember(version) { repo.listAll() }
     val activeCount = all.count { it.deletedAt == null }
@@ -1133,8 +1134,32 @@ fun SettingsScreen(
                 Column(Modifier.padding(16.dp)) {
                     Text("自动备份", fontSize = 12.sp, color = MaterialTheme.colorScheme.outline)
                     Spacer(Modifier.height(6.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text("每次保存自动备份", fontSize = 15.sp, fontWeight = FontWeight.Medium)
+                            Spacer(Modifier.height(2.dp))
+                            Text(
+                                if (autoBackupOn) "已开启：每次保存都会拍一份快照"
+                                else "已关闭：保存时不再自动拍快照",
+                                fontSize = 12.sp,
+                                color = MaterialTheme.colorScheme.outline
+                            )
+                        }
+                        Switch(
+                            checked = autoBackupOn,
+                            onCheckedChange = {
+                                autoBackupOn = it
+                                AutoBackup.setEnabled(context, it)
+                                status = if (it) "已开启自动备份" else "已关闭自动备份（手动备份仍可用）"
+                            }
+                        )
+                    }
+                    Spacer(Modifier.height(6.dp))
                     Text(
-                        "每次保存（新增 / 编辑 / 已处理 / 恢复 / 删除 / 导入）都会自动拍一份快照",
+                        "自动备份在每次新增 / 编辑 / 已处理 / 恢复 / 删除 / 导入后触发；关闭后仍可用下面的「立即备份一次」",
                         fontSize = 13.sp
                     )
                     Spacer(Modifier.height(4.dp))

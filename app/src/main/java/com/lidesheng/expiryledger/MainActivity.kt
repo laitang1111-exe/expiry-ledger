@@ -51,9 +51,10 @@ fun AppRoot() {
     var homeNotice by remember { mutableStateOf<String?>(null) }
     val backupScope = rememberCoroutineScope()
 
-    // 任何一次保存动作后：刷新界面 + 往 /sdcard/赏味期/ 拍一份快照
+    // 任何一次保存动作后：刷新界面 + 按设置决定是否拍快照
     fun afterChange(action: String) {
         version++
+        if (!AutoBackup.isEnabled(context)) return
         backupScope.launch(kotlinx.coroutines.Dispatchers.IO) {
             AutoBackup.snapshot(repo, action)
         }
