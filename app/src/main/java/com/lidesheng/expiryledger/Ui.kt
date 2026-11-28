@@ -57,7 +57,7 @@ private fun bucketOf(remainingDays: Long): Int? = when {
 }
 
 private fun bucketTitle(days: Int): String = when (days) {
-    7 -> "7 天内（含已过期）"
+    7 -> "7 天内和已过期"
     10 -> "8~10 天"
     20 -> "11~20 天"
     else -> "21~30 天"
@@ -107,7 +107,7 @@ private fun BatchBarcodeDialog(
                     )
                     Spacer(Modifier.height(4.dp))
                     Text(
-                        "把这个画面给扫描枪 / 收银台扫",
+                        "条形码已生成",
                         modifier = Modifier.fillMaxWidth(),
                         fontSize = 12.sp,
                         color = MaterialTheme.colorScheme.outline,
@@ -334,9 +334,9 @@ fun HomeScreen(
                 ) {
                     Box(Modifier.size(10.dp).background(Color(0xFF9E9E9E), MaterialTheme.shapes.small))
                     Spacer(Modifier.width(8.dp))
-                    Text("正常（30 天以上）", fontWeight = FontWeight.Bold, color = Color(0xFF757575))
+                    Text("正常（30 天及以上）", fontWeight = FontWeight.Bold, color = Color(0xFF757575))
                     Spacer(Modifier.width(8.dp))
-                    Text("${normal.size} 批", fontSize = 12.sp, color = MaterialTheme.colorScheme.outline)
+                    Text("底下一共${normal.size} 批", fontSize = 12.sp, color = MaterialTheme.colorScheme.outline)
                 }
             }
 
@@ -409,7 +409,7 @@ private fun BatchRow(
             Spacer(Modifier.height(2.dp))
             Text(
                 "生产 ${batch.productionDate.format(df)} → 到期 ${batch.expiryDate.format(df)}" +
-                    "　（点这一行看条码）",
+                    "　（点击立即生成条码）",
                 fontSize = 12.sp
             )
         }
@@ -519,7 +519,7 @@ fun StageListScreen(
     ) { pad ->
         if (list.isEmpty()) {
             Box(Modifier.fillMaxSize().padding(pad), contentAlignment = Alignment.Center) {
-                Text("这个阶段没有商品", color = MaterialTheme.colorScheme.outline)
+                Text("暂无商品", color = MaterialTheme.colorScheme.outline)
             }
         } else {
             LazyColumn(Modifier.fillMaxSize().padding(pad)) {
@@ -610,7 +610,7 @@ fun SearchScreen(
             }
 
             Text(
-                if (query.isBlank()) "全部 ${results.size} 批" else "找到 ${results.size} 批",
+                if (query.isBlank()) "全部 ${results.size} 批" else "一共找到 ${results.size} 批",
                 fontSize = 12.sp,
                 color = MaterialTheme.colorScheme.outline,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp)
@@ -675,7 +675,7 @@ fun EntryScreen(
             onBack()
         } else {
             lastBackAt = now
-            scope.launch { snackbar.showSnackbar("再按一次返回退出到主页（草稿会丢失）") }
+            scope.launch { snackbar.showSnackbar("再按一次返回退出到主页（将清空草稿）") }
         }
     }
 
@@ -780,7 +780,7 @@ fun EntryScreen(
                 }) { Text("重试") }
             },
             dismissButton = {
-                TextButton(onClick = { nameCandidates = null }) { Text("都不对，手动输") }
+                TextButton(onClick = { nameCandidates = null }) { Text("取消识别") }
             }
         )
     }
@@ -805,7 +805,7 @@ fun EntryScreen(
             OutlinedTextField(
                 value = barcode,
                 onValueChange = { applyBarcode(it.trim()) },
-                label = { Text("条码") },
+                label = { Text("商品条码") },
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
@@ -859,8 +859,8 @@ fun EntryScreen(
             OutlinedTextField(
                 value = smartText,
                 onValueChange = { smartText = it },
-                label = { Text("粘贴文字识别：生产日期 / 保质期 / 商品名") },
-                placeholder = { Text("如：王爱林纯净水 20260809 保质期18个月") },
+                label = { Text("文字识别示例：因果牌方便面 20260809 保质期18个月") },
+                placeholder = { Text("如：因果牌方便面 20260809 保质期18个月") },
                 modifier = Modifier.fillMaxWidth(),
                 maxLines = 3,
                 trailingIcon = {
@@ -910,7 +910,7 @@ fun EntryScreen(
                         }
                         msg = if (parts.isEmpty()) {
                             if (p.hasAnything) p.note
-                            else "没识别到，换个写法试试（生产日期2026-08-04 保质期12个月 / 保质期至2027-08-04 保质期18个月）"
+                            else "识别失败，请检查是否有多余的字"
                         } else {
                             parts.joinToString("，")
                         }
@@ -950,7 +950,7 @@ fun EntryScreen(
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)
             ) {
                 Column(Modifier.padding(14.dp)) {
-                    Text("预估到期日", fontSize = 12.sp)
+                    Text("预计到期日", fontSize = 12.sp)
                     Text(preview.format(df), fontSize = 20.sp, fontWeight = FontWeight.Bold)
                     val remain = Dates.remainingDays(preview)
                     Text(Dates.formatRemaining(remain), fontSize = 13.sp)
@@ -1044,12 +1044,12 @@ fun TrashScreen(
     if (target != null) {
         AlertDialog(
             onDismissRequest = { pendingDelete = null },
-            title = { Text("彻底删除这条记录？") },
+            title = { Text("删除这条记录？") },
             text = {
                 Text(
                     "${target.name}\n" +
                         "生产 ${target.productionDate.format(df)} → 到期 ${target.expiryDate.format(df)}\n\n" +
-                        "彻底删除后无法恢复。"
+                        "删除后无法恢复"
                 )
             },
             confirmButton = {
@@ -1172,9 +1172,9 @@ fun SettingsScreen(
         ) {
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp)) {
-                    Text("当前数据", fontSize = 12.sp, color = MaterialTheme.colorScheme.outline)
+                    Text("当前已有数据", fontSize = 12.sp, color = MaterialTheme.colorScheme.outline)
                     Spacer(Modifier.height(6.dp))
-                    Text("清单 $activeCount 条　回收站 $trashCount 条　合计 ${all.size} 条", fontSize = 16.sp)
+                    Text("未处理 $activeCount 条　回收站 $trashCount 条　合计 ${all.size} 条", fontSize = 16.sp)
                 }
             }
 
@@ -1211,7 +1211,7 @@ fun SettingsScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(Modifier.weight(1f)) {
-                            Text("每次保存自动备份", fontSize = 15.sp, fontWeight = FontWeight.Medium)
+                            Text("每次保存自动备份“会逐渐占用更多手机空间”", fontSize = 15.sp, fontWeight = FontWeight.Medium)
                             Spacer(Modifier.height(2.dp))
                             Text(
                                 if (autoBackupOn) "已开启：每次保存都会拍一份快照"
@@ -1225,7 +1225,7 @@ fun SettingsScreen(
                             onCheckedChange = {
                                 autoBackupOn = it
                                 AutoBackup.setEnabled(context, it)
-                                status = if (it) "已开启自动备份" else "已关闭自动备份（手动备份仍可用）"
+                                status = if (it) "已开启自动备份" else "已关闭自动备份"
                             }
                         )
                     }

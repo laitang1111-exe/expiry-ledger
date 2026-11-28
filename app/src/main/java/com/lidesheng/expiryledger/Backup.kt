@@ -52,7 +52,7 @@ object Backup {
             try {
                 val o = arr.getJSONObject(i)
                 val barcode = o.optString("barcode").trim()
-                val name = o.optString("name").trim().ifBlank { "未命名商品" }
+                val name = o.optString("name").trim().ifBlank { "无名商品" }
                 val prod = LocalDate.parse(o.optString("productionDate"))
                 val value = o.optInt("shelfLifeValue", 0)
                 val unit = LifeUnit.from(o.optString("shelfLifeUnit"))

@@ -182,7 +182,7 @@ fun CameraCaptureScreen(
                 Spacer(Modifier.height(12.dp))
                 Button(onClick = { launcher.launch(Manifest.permission.CAMERA) }) { Text("授予权限") }
                 Spacer(Modifier.height(8.dp))
-                TextButton(onClick = onClose) { Text("返回手输") }
+                TextButton(onClick = onClose) { Text("手动输入") }
             }
         }
         return
