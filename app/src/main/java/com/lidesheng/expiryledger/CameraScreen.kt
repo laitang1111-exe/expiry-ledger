@@ -1,4 +1,4 @@
-﻿package com.lidesheng.expiryledger
+package com.lidesheng.expiryledger
 
 import android.Manifest
 import android.content.pm.PackageManager
@@ -113,6 +113,30 @@ private object BeepPlayer {
 }
 
 /**
+ * 一次相机会话的持有者：页面销毁时必须 unbind + 关掉识别器，
+ * 否则摄像头一直被这个 Activity 占着，退出去也开不了手电筒。
+ */
+private class CameraHolder {
+    var provider: ProcessCameraProvider? = null
+    var scanner: com.google.mlkit.vision.barcode.BarcodeScanner? = null
+    var recognizer: com.google.mlkit.vision.text.TextRecognizer? = null
+    var executor: java.util.concurrent.ExecutorService? = null
+    var released = false
+
+    fun release() {
+        released = true
+        try { provider?.unbindAll() } catch (_: Exception) { }
+        try { scanner?.close() } catch (_: Exception) { }
+        try { recognizer?.close() } catch (_: Exception) { }
+        try { executor?.shutdown() } catch (_: Exception) { }
+        provider = null
+        scanner = null
+        recognizer = null
+        executor = null
+    }
+}
+
+/**
  * 摄像头取景：
  *   BARCODE 扫条码；TEXT 读生产日期；NAME 读商品名候选（字号最大的几块文字）
  * 识别成功后播放"滴"声、回调并自动关闭。
@@ -127,6 +151,12 @@ fun CameraCaptureScreen(
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
+    val holder = remember { CameraHolder() }
+
+    // 离开相机页（不管是识别成功、返回键还是切页）就释放摄像头
+    DisposableEffect(Unit) {
+        onDispose { holder.release() }
+    }
 
     var granted by remember {
         mutableStateOf(
@@ -199,6 +229,10 @@ fun CameraCaptureScreen(
                         val textRecognizer = TextRecognition.getClient(
                             ChineseTextRecognizerOptions.Builder().build()
                         )
+                        holder.provider = provider
+                        holder.executor = executor
+                        holder.scanner = barcodeScanner
+                        holder.recognizer = textRecognizer
                         var lastTextRun = 0L
 
                         analysis.setAnalyzer(executor) { proxy: ImageProxy ->
@@ -257,9 +291,13 @@ fun CameraCaptureScreen(
                         }
 
                         provider.unbindAll()
-                        provider.bindToLifecycle(
-                            lifecycleOwner, CameraSelector.DEFAULT_BACK_CAMERA, preview, analysis
-                        )
+                        if (holder.released) {
+                            // 页面已经关掉了，provider 回调才到：不要再绑回去
+                        } else {
+                            provider.bindToLifecycle(
+                                lifecycleOwner, CameraSelector.DEFAULT_BACK_CAMERA, preview, analysis
+                            )
+                        }
                     } catch (_: Exception) {
                     }
                 }, ContextCompat.getMainExecutor(ctx))
