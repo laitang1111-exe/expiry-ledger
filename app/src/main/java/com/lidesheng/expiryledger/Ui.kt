@@ -65,6 +65,66 @@ private fun bucketTitle(days: Int): String = when (days) {
 
 // ═══════════════════════ 首页 ═══════════════════════
 
+/** 点批次弹出的条码展示：把这一批的条码画出来给扫描枪扫 */
+@Composable
+private fun BatchBarcodeDialog(
+    batch: Batch,
+    onEdit: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss) {
+        Surface(
+            shape = MaterialTheme.shapes.large,
+            tonalElevation = 4.dp,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(Modifier.padding(18.dp)) {
+                Text(batch.name, fontWeight = FontWeight.SemiBold, fontSize = 18.sp)
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    "生产 ${batch.productionDate.format(df)} → 到期 ${batch.expiryDate.format(df)}",
+                    fontSize = 12.sp,
+                    color = MaterialTheme.colorScheme.outline
+                )
+                Spacer(Modifier.height(14.dp))
+                if (batch.barcode.isBlank()) {
+                    Text("这条没有条码", fontSize = 14.sp)
+                } else {
+                    Surface(color = Color.White, shape = MaterialTheme.shapes.small) {
+                        BarcodeView(
+                            code = batch.barcode,
+                            modifier = Modifier.padding(vertical = 10.dp),
+                            heightDp = 150
+                        )
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    Text(
+                        batch.barcode,
+                        modifier = Modifier.fillMaxWidth(),
+                        fontSize = 18.sp,
+                        letterSpacing = 2.sp,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        "把这个画面给扫描枪 / 收银台扫",
+                        modifier = Modifier.fillMaxWidth(),
+                        fontSize = 12.sp,
+                        color = MaterialTheme.colorScheme.outline,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                    )
+                }
+                Spacer(Modifier.height(16.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    OutlinedButton(onClick = onEdit) { Text("编辑") }
+                    Spacer(Modifier.weight(1f))
+                    Button(onClick = onDismiss) { Text("关闭") }
+                }
+            }
+        }
+    }
+}
+
 @Composable
 private fun EditBatchDialog(
     batch: Batch,
@@ -335,10 +395,11 @@ private fun BatchRow(
     val stage = Stage.of(remain)
     var confirm by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf(false) }
+    var showBarcode by remember { mutableStateOf(false) }
 
     Row(
         modifier = Modifier.fillMaxWidth()
-            .clickable { editing = true }
+            .clickable { showBarcode = true }
             .padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -348,7 +409,7 @@ private fun BatchRow(
             Spacer(Modifier.height(2.dp))
             Text(
                 "生产 ${batch.productionDate.format(df)} → 到期 ${batch.expiryDate.format(df)}" +
-                    "　（点这一行可改）",
+                    "　（点这一行看条码）",
                 fontSize = 12.sp
             )
         }
@@ -387,6 +448,17 @@ private fun BatchRow(
                 editing = false
                 onCaptureDate(batch)
             },
+        )
+    }
+
+    if (showBarcode) {
+        BatchBarcodeDialog(
+            batch = batch,
+            onEdit = {
+                showBarcode = false
+                editing = true
+            },
+            onDismiss = { showBarcode = false },
         )
     }
 

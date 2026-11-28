@@ -1,4 +1,4 @@
-﻿plugins {
+plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.plugin.compose")
 }
@@ -42,6 +42,9 @@ dependencies {
     implementation("androidx.core:core-ktx:1.17.0")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.9.4")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
+
+    // 条码生成（把已录入批次的条码画出来给扫描枪扫）
+    implementation("com.google.zxing:core:3.5.3")
 
     // 相机 + 扫码 + 文字识别（ML Kit 离线模型，随 AAR 打包）
     val camerax = "1.5.3"
